@@ -10,20 +10,28 @@
     --bg:#F4F6F9; --bg2:#F4F6F9; --card:#FFFFFF; --ink:#0E1B33; --ink2:#38475F; --mute:#6A778E;
     --rule:#E2E7EE; --rule2:#C9D1DD; --brand:#14306B; --accent:#2F6AB8; --fill:#14306B; --fill-h:#1D3F86; --on-fill:#FFFFFF;
     --tint:#EAF0F9; --thead:#EEF1F5; --stale:#F8F9FB; --band:rgba(47,106,184,.10); --gap:#8A5A00;
-    --night:#060F26; --night2:#0C1A3B; --night-ink:#EDF2FB; --night-mute:#9AA9C6; --eyebrow:#AFC8EE;
+    --night:#060F26; --night2:#0C1A3B; --night-ink:#EDF2FB; --night-mute:#9AA9C6; --eyebrow:#AFC8EE; --head-tag:#7EAAE9; --tip-up:#7EAAE9; --tip-down:#FF8A80;
     --ok-bg:#E3F3EE; --ok:#1B8566; --warn-bg:#FBEFE4; --warn:#8F4A1B; --none-bg:#EDF0F4; --up:#2F6AB8; --down:#C0392B;
     --c-KAU:#2A4E9A; --c-EUA:#C0662A; --c-UKA:#3F95D6; --c-CEA:#1B8566; --c-NZU:#8A5BBF; --c-ACCU:#A08A2A;
     /* names the data sheet's chart code reads */
     --navy:var(--brand); --blue:var(--accent); --sky:#7EAAE9; --muted:var(--mute); --pale:var(--bg2); --ref:var(--mute);
     --s1:#2F6AB8; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948;
     --w:1240px; --gut:24px; --sheet-h:48px; --unit-h:40px; --ctrl-h:84px; }
-  @media (prefers-color-scheme:dark) { :root { color-scheme:dark;
+  @media (prefers-color-scheme:dark) { :root:not([data-theme="ink"]) { color-scheme:dark;
     --bg:#060F26; --bg2:#12234A; --card:#0C1A3B; --ink:#EDF2FB; --ink2:#C5D0E6; --mute:#9AA9C6;
     --rule:rgba(170,195,240,.16); --rule2:rgba(170,195,240,.30); --brand:#AFC8EE; --accent:#7EAAE9; --fill:#2F6AB8; --fill-h:#3D79C9;
     --tint:#16294F; --thead:#14264D; --stale:#0A1630; --band:rgba(126,170,233,.14); --gap:#E5A56B; --sky:#2F6AB8;
     --ok-bg:#0F3A30; --ok:#5FCBA8; --warn-bg:#3D2A17; --warn:#E5A56B; --none-bg:#1A2B52; --up:#7EAAE9; --down:#FF8A80;
     --c-KAU:#6C8AE8; --c-EUA:#D0743A; --c-UKA:#2C9CC8; --c-CEA:#2E9A4E; --c-NZU:#A274DC; --c-ACCU:#A88F2C;
     --s1:#7EAAE9; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#008300; --s7:#9085e9; --s8:#e66767; } }
+  /* "검은 글씨": white page, black text and grey shading on every device; series colors and the +/- colors stay */
+  :root[data-theme="ink"] {
+    --bg:#FFFFFF; --bg2:#F5F5F5; --card:#FFFFFF; --ink:#000000; --ink2:#000000; --mute:#262626;
+    --rule:#D9D9D9; --rule2:#A6A6A6; --brand:#000000; --accent:#000000; --fill:#D9D9D9; --fill-h:#C4C4C4; --on-fill:#000000;
+    --tint:#F2F2F2; --thead:#F2F2F2; --stale:#FAFAFA; --band:rgba(0,0,0,.07); --gap:#000000;
+    --night:#FFFFFF; --night2:#F2F2F2; --night-ink:#000000; --night-mute:#262626; --eyebrow:#000000; --head-tag:#000000;
+    --ok-bg:#F2F2F2; --ok:#000000; --warn-bg:#D9D9D9; --warn:#000000; --none-bg:#F2F2F2; --ref:#737373;
+    --tip-up:var(--up); --tip-down:var(--down); }
   @media (max-width:1180px) { :root { --ctrl-h:48px; } }
   @media (max-width:560px) { :root { --gut:16px; --sheet-h:44px; } }
   * { box-sizing:border-box; }
@@ -35,11 +43,17 @@
   /* ---------- header and sheet tabs ---------- */
   .site-head { background:var(--night); color:var(--night-ink); padding:20px 0 16px; }
   .site-head .shell { display:flex; justify-content:space-between; align-items:flex-end; gap:8px 24px; flex-wrap:wrap; }
-  .site-head .eyebrow { color:#7EAAE9; font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+  .site-head .eyebrow { color:var(--head-tag); font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
   .site-head h1 { margin:4px 0; font-size:24px; line-height:1.25; font-weight:700; }
   .site-head p { margin:0; color:var(--night-mute); font-size:13.5px; max-width:760px; }
   .site-head .meta { text-align:right; color:var(--night-mute); font-size:12.5px; font-variant-numeric:tabular-nums; }
   .site-head a { color:var(--eyebrow); }
+  .theme { display:inline-flex; margin-top:8px; border:1px solid var(--night-mute); border-radius:6px; overflow:hidden; }
+  .theme button { border:0; background:transparent; color:var(--night-ink); font:inherit; font-size:12.5px; font-weight:600; height:30px; padding:0 12px; cursor:pointer; white-space:nowrap; }
+  .theme button[aria-pressed="true"] { background:var(--night-ink); color:var(--night); }
+  html[data-theme="ink"] .theme button[aria-pressed="true"] { background:var(--fill); color:var(--on-fill); }
+  html[data-theme="ink"] .sheetbar { border-top:1px solid var(--rule); border-bottom:1px solid var(--rule2); }
+  html[data-theme="ink"] .tip { border:1px solid var(--rule2) !important; }
   .sheetbar { position:sticky; top:0; z-index:20; background:var(--night2); height:var(--sheet-h); }
   .sheetbar .shell { display:flex; gap:4px; height:100%; align-items:flex-end; }
   .sheet { color:var(--night-mute); font-size:15px; font-weight:700; height:42px; padding:0 20px; border-radius:8px 8px 0 0; text-decoration:none;
@@ -96,8 +110,8 @@
   #sheetData svg .grid { stroke:var(--rule); stroke-width:1; }
   #sheetData svg .base { stroke:var(--mute); stroke-width:1; }
   #sheetData .tip { position:absolute; pointer-events:none; background:var(--night); color:var(--night-ink); border:1px solid rgba(170,195,240,.3); border-radius:5px; padding:6px 10px; font-size:12px; line-height:1.55; white-space:nowrap; display:none; z-index:3; }
-  #sheetData .tip b { color:#fff; }
-  #sheetData .tip .up { color:#7EAAE9; } #sheetData .tip .down { color:#FF8A80; }
+  #sheetData .tip b { color:var(--night-ink); }
+  #sheetData .tip .up { color:var(--tip-up); } #sheetData .tip .down { color:var(--tip-down); }
   #sheetData .note, #sheetData .src { color:var(--mute); font-size:12.5px; margin:6px 0 0; }
   #sheetData .empty { color:var(--mute); padding:26px 0; text-align:center; background:var(--bg2); border-radius:6px; }
   #sheetData .tw { overflow-x:auto; overflow-y:hidden; }
@@ -224,6 +238,8 @@
     return isAnalysisHash() ? "analysis" : "data";
   }
   document.documentElement.dataset.sheet = sheetOfHash();
+  // Page colors chosen on an earlier visit, set before the first paint.
+  try { if (localStorage.getItem("ig-theme") === "ink") document.documentElement.dataset.theme = "ink"; } catch (e) {}
 </script>
 </head>
 <body>
@@ -233,7 +249,8 @@
     <h1>이너젠 탄소시장 대시보드</h1>
     <p>국내 배출권(KAU) 시세·경매·수급, 자발적 시장, 연동 지표, REC·SMP를 2015년부터 조회하고, KAU와 해외 5개 시장 가격을 일·주·2주·월·분기·반기 단위로 분석합니다.</p>
   </div>
-  <div class="meta">자료 기준 국내 2026-12-11 · 해외 2026-12-11<br><a href="https://inng-ci.github.io/carbon-issue-dashboard/weekly/">기후·탄소 기사 모음</a></div>
+  <div class="meta">자료 기준 국내 2026-12-11 · 해외 2026-12-11<br><a href="https://inng-ci.github.io/carbon-issue-dashboard/weekly/">기후·탄소 기사 모음</a><br>
+    <span class="theme" role="group" aria-label="화면 색"><button type="button" data-theme-pick="" aria-pressed="true">기본색</button><button type="button" data-theme-pick="ink" aria-pressed="false">검은 글씨</button></span></div>
 </div></header>
 <nav class="sheetbar" aria-label="시트"><div class="shell">
   <a class="sheet" data-sheet="data" href="#sheet=data">탄소시장 데이터 <small>2015년부터 · 기간·집계 단위 선택</small></a>
@@ -636,7 +653,7 @@ render();
 window.startAnalysis = () => {
   "use strict";
   const F = JSON.parse(document.getElementById("feed").textContent);
-  const BUILT = "2026-12-14 11:16";
+  const BUILT = "2026-12-14 11:20";
   const $ = (id) => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
   const root = document.documentElement;
@@ -1474,6 +1491,19 @@ window.startAnalysis = () => {
     window.scrollTo(0, scroll[next] != null ? scroll[next] : Math.min(y, head));
   });
   show();
+})();
+// ---------- page colors (기본색 / 검은 글씨) ----------
+(() => {
+  const root = document.documentElement, picks = document.querySelectorAll("[data-theme-pick]");
+  const mark = () => { for (const b of picks) b.setAttribute("aria-pressed", String(b.dataset.themePick === (root.dataset.theme || ""))); };
+  for (const b of picks) b.addEventListener("click", () => {
+    const pick = b.dataset.themePick;
+    if (pick) root.dataset.theme = pick; else delete root.dataset.theme;
+    try { if (pick) localStorage.setItem("ig-theme", pick); else localStorage.removeItem("ig-theme"); } catch (e) {}
+    mark();
+    window.dispatchEvent(new Event("resize"));   // data-sheet charts write their colors when drawn
+  });
+  mark();
 })();
 </script>
 </body>
