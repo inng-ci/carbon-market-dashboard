@@ -34,7 +34,7 @@
     --up:#000000; --down:#4A4A4A; --tip-up:#000000; --tip-down:#2A2A2A; --sky:#8A8A8A;
     --c-KAU:#000000; --c-EUA:#4D4D4D; --c-UKA:#707070; --c-CEA:#262626; --c-NZU:#5F5F5F; --c-ACCU:#3A3A3A;
     --s1:#000000; --s2:#787878; --s3:#1B1B1B; --s4:#6C6C6C; --s5:#2C2C2C; --s6:#747474; --s7:#3D3D3D; --s8:#7C7C7C; }
-  @media (max-width:1180px) { :root { --ctrl-h:48px; } }
+  @media (max-width:700px) { :root { --ctrl-h:48px; } }
   @media (max-width:560px) { :root { --gut:16px; --sheet-h:44px; } }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); word-break:keep-all; overflow-wrap:break-word;
@@ -913,7 +913,7 @@ $("xls").onclick = async (ev) => {
 window.startAnalysis = () => {
   "use strict";
   const F = JSON.parse(document.getElementById("feed").textContent);
-  const BUILT = "2026-12-14 14:32";
+  const BUILT = "2026-12-14 14:34";
   const $ = (id) => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
   const root = document.documentElement;
