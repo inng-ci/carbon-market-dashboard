@@ -551,7 +551,7 @@ window.igXlsx = (() => {
       return `<c:ser><c:idx val="${i}"/><c:order val="${i}"/>${tx(s)}<c:spPr><a:ln w="${s.ref ? 15875 : 22225}" cap="rnd">${s.mark ? "<a:noFill/>" : solid(s.c) + (s.dash ? `<a:prstDash val="${s.dash}"/>` : "") + "<a:round/>"}</a:ln></c:spPr>${mk}${cut}${labels ? `<c:dLbls>${labels}${SHOW(0)}</c:dLbls>` : ""}${drop}${cat}${val(s, i)}<c:smooth val="0"/></c:ser>`;
     }).join("");
     const b = g.bars, k0 = g.lines.length, two = g.lines.length && (b || g.band), kb = k0 + (b ? b.series.length : 0);
-    const barSer = b ? b.series.map((s, i) => `<c:ser><c:idx val="${k0 + i}"/><c:order val="${k0 + i}"/>${tx(s)}<c:spPr>${fillX(s)}${s.patt ? `<a:ln w="6350">${solid(s.c)}</a:ln>` : "<a:ln><a:noFill/></a:ln>"}</c:spPr><c:invertIfNegative val="0"/>${b.labels ? `<c:dLbls><c:numFmt formatCode="${vfmt(b.dg)}" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${txPr(800)}<c:dLblPos val="outEnd"/>${SHOW(1)}</c:dLbls>` : ""}${cat}${val(s, k0 + i)}</c:ser>`).join("") : "";
+    const barSer = b ? b.series.map((s, i) => `<c:ser><c:idx val="${k0 + i}"/><c:order val="${k0 + i}"/>${tx(s)}<c:spPr>${fillX(s)}${s.patt || s.hair ? `<a:ln w="6350">${solid(s.c)}</a:ln>` : "<a:ln><a:noFill/></a:ln>"}</c:spPr><c:invertIfNegative val="0"/>${b.labels ? `<c:dLbls><c:numFmt formatCode="${vfmt(b.dg)}" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${txPr(800)}<c:dLblPos val="outEnd"/>${SHOW(1)}</c:dLbls>` : ""}${cat}${val(s, k0 + i)}</c:ser>`).join("") : "";
     // shaded period: an area on the second axis, see-through so the line and the grid stay visible
     const bandX = g.band ? `<c:areaChart><c:grouping val="standard"/><c:varyColors val="0"/><c:ser><c:idx val="${kb}"/><c:order val="${kb}"/>${tx(g.band)}<c:spPr><a:solidFill><a:srgbClr val="${g.band.c}"><a:alpha val="14000"/></a:srgbClr></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr>${cat}${val(g.band, kb)}</c:ser><c:axId val="103"/><c:axId val="104"/></c:areaChart>` : "";
     const plots = bandX + (g.lines.length ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${lineSer}<c:marker val="1"/><c:axId val="101"/><c:axId val="102"/></c:lineChart>` : "") +
@@ -1093,7 +1093,7 @@ $("xls").onclick = async (ev) => {
 window.startAnalysis = () => {
   "use strict";
   const F = JSON.parse(document.getElementById("feed").textContent);
-  const BUILT = "2026-12-14 17:02";
+  const BUILT = "2026-12-14 17:14";
   const $ = (id) => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
   const root = document.documentElement;
@@ -1713,7 +1713,7 @@ window.startAnalysis = () => {
     const lines = [], cuts = (xs) => xs.flatMap((p, i) => i && rolled(xs[i - 1], p) ? [ix.get(p[0])] : []);
     if (wk.length) lines.push({ n: "주간 기록(가격 유형 미표기)", head: `주간 기록\n(${u})`, c: hexOf("--mute"), dash: "dash", plain: true, quiet: pts.length > 0, dg, vals: row(wk) });
     if (pts.length) lines.push({ n: m.code === "KAU" ? "종가" : "일별 · " + m.basis, head: `${m.code === "KAU" ? "종가" : "일별 가격"}\n(${u})`, c, plain: true, dg, vals: row(pts), breaks: cuts(pts) });
-    const bars = vol && vol.length ? { dg: 0, series: [{ n: "거래량(톤)", head: "거래량\n(톤)", c: hexOf("--rule2"), dg: 0, vals: row(vol) }] } : null;
+    const bars = vol && vol.length ? { dg: 0, series: [{ n: "거래량(톤)", head: "거래량\n(톤)", c: hexOf("--rule2"), dg: 0, hair: vol.length > 300, vals: row(vol) }] } : null;
     let bx = bars ? axisOf(0, Math.max(...vol.map((p) => p[1] || 0)) || 1, 2, 0) : null;
     const ax = lineAxis(pts.concat(wk).map((p) => p[1]), dg, bx, 0.34, [4, 5, 6]);
     const band = bandS ? { n: "선택 기간", head: "선택 기간\n(음영 높이)", c: hexOf(isInk() ? "--ink" : "--accent"), dg: 0 } : null;
