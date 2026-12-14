@@ -1093,7 +1093,7 @@ $("xls").onclick = async (ev) => {
 window.startAnalysis = () => {
   "use strict";
   const F = JSON.parse(document.getElementById("feed").textContent);
-  const BUILT = "2026-12-14 17:14";
+  const BUILT = "2026-12-14 17:25";
   const $ = (id) => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
   const root = document.documentElement;
@@ -1133,7 +1133,7 @@ window.startAnalysis = () => {
 
   // ---------- markets ----------
   const MK = [{ code: "KAU", label: "한국 배출권 (KAU)", basis: "한국거래소 장내 종가(경쟁매매)", cur: "KRW", unit: "tCO₂e",
-    pts: F.kau.map((r) => [r[0], r[2]]), vol: F.kau.map((r) => [r[0], r[6]]), weekly: [] }];
+    pts: F.kau.map((r) => [r[0], r[2], null, r[1]]), vol: F.kau.map((r) => [r[0], r[6]]), weekly: [] }];
   for (const code of ["EUA", "UKA", "CEA", "NZU", "ACCU"]) {
     const o = F.ovs[code]; if (!o) continue;
     MK.push({ code, label: o.label, basis: o.basis, cur: o.cur, unit: (o.unit.split("/")[1] || "t").replace("tCO2e", "tCO₂e"),
@@ -1159,7 +1159,9 @@ window.startAnalysis = () => {
   function pick(m, D) {
     let i = lastLE(m.pts, D);
     if (i >= 0) {
-      const prev = i > 0 ? m.pts[i - 1] : null, roll = !!prev && rolled(prev, m.pts[i]);
+      let j = i - 1;
+      if (m.code === "KAU") while (j >= 0 && m.pts[j][3] !== m.pts[i][3]) j--;  // two KAU vintages can trade on one day: compare within one vintage only
+      const prev = j >= 0 ? m.pts[j] : null, roll = prev ? rolled(prev, m.pts[i]) : i > 0;
       return { rec: m.pts[i], prev: roll ? null : prev, roll, weekly: false };
     }
     i = lastLE(m.weekly, D);
@@ -1263,13 +1265,13 @@ window.startAnalysis = () => {
   function dayCard(m, D) {
     const p = pick(m, D), gap = p ? bizGap(p.rec[0], D) : 0;
     const box = el("article", { class: "mcard" + (p && (p.weekly || gap >= 2) ? " stale" : ""), tabindex: "0", title: "아래 " + m.code + " 차트로 이동", onclick: goCard(m) });
-    box.append(cardHead(m), el("div", { class: "basis", text: p && p.weekly ? "주간 기록 · 가격 유형 미표기" : m.basis }));
+    box.append(cardHead(m), el("div", { class: "basis", text: p && p.weekly ? "주간 기록 · 가격 유형 미표기" : p && p.rec[3] ? p.rec[3] + " · " + m.basis : m.basis }));
     if (!p) { box.append(el("div", { class: "px", text: "-" }), el("div", { class: "when", text: "이 날짜 이전 기록 없음" })); return box; }
     box.append(el("div", { class: "px" }, money(m, p.rec[1]), el("small", { text: " /" + m.unit })));
     if (p.prev) {
       const dv = p.rec[1] - p.prev[1], pct = dv / p.prev[1] * 100;
       box.append(el("div", { class: "chg " + cls(dv) }, arrow(dv) + diffTxt(m, dv) + " (" + pctTxt(pct) + ")", el("small", { text: " " + md(p.prev[0]) + " 대비" })));
-    } else if (p.roll) box.append(el("div", { class: "when", text: p.rec[2] + " 첫 기록 · 만기가 바뀌어 직전 거래일과 비교하지 않음" }));
+    } else if (p.roll) box.append(el("div", { class: "when", text: p.rec[3] ? p.rec[3] + " 첫 기록 · 이행연도가 바뀌어 직전 거래일과 비교하지 않음" : p.rec[2] + " 첫 기록 · 만기가 바뀌어 직전 거래일과 비교하지 않음" }));
     box.append(el("div", { class: "when", text: md(p.rec[0]) + " 거래일 기준" + (gap >= 2 ? " · " + gap + "영업일 전 자료(이후 갱신 없음)" : "") }));
     return box;
   }
@@ -1648,7 +1650,7 @@ window.startAnalysis = () => {
       for (const [k, v] of [["x1", cx], ["x2", cx]]) cross.setAttribute(k, v);
       cross.setAttribute("visibility", "visible");
       hov.setAttribute("cx", cx); hov.setAttribute("cy", ys(p[1])); hov.setAttribute("visibility", "visible");
-      let t = p[0] + " · " + money(m, p[1]) + (p[2] && p[2] !== "현물" ? " · " + p[2] : "");
+      let t = p[0] + " · " + money(m, p[1]) + (p[2] && p[2] !== "현물" ? " · " + p[2] : p[3] ? " · " + p[3] : "");
       if (vol) { const v = vol.find((q) => q[0] === p[0]); if (v && v[1] != null) t += " · 거래량 " + n0(v[1]) + "톤"; }
       if (auc.has(p[0])) t += " · 경매일";
       const big = mv.find((q) => q.d === p[0]); if (big) t += " · 변동 큰 날(기사 " + big.arts.length + "건)";
@@ -1743,7 +1745,7 @@ window.startAnalysis = () => {
       if (!p) return [m.label, null, null, unitOf(m), null, null, null, m.basis, "이 날짜 이전 기록 없음"];
       const dv = p.prev ? p.rec[1] - p.prev[1] : null, gap = bizGap(p.rec[0], D);
       return [m.label, p.rec[0], px(m, p.rec[1]), unitOf(m), p.prev ? p.prev[0] : null, dv == null ? null : px(m, dv),
-        dv == null ? null : { v: +(dv / p.prev[1]).toFixed(6), k: "p" }, p.weekly ? "주간 기록(가격 유형 미표기)" : m.basis, [p.roll ? p.rec[2] + " 첫 기록(만기 전환으로 비교하지 않음)" : "", gap >= 2 ? gap + "영업일 전 자료(이후 갱신 없음)" : ""].filter(Boolean).join(" · ")];
+        dv == null ? null : { v: +(dv / p.prev[1]).toFixed(6), k: "p" }, p.weekly ? "주간 기록(가격 유형 미표기)" : p.rec[3] ? p.rec[3] + " · " + m.basis : m.basis, [p.roll ? (p.rec[3] ? p.rec[3] + " 첫 기록(이행연도 전환으로 비교하지 않음)" : p.rec[2] + " 첫 기록(만기 전환으로 비교하지 않음)") : "", gap >= 2 ? gap + "영업일 전 자료(이후 갱신 없음)" : ""].filter(Boolean).join(" · ")];
     });
     save(await bookPacked([
       { name: "요약", title: `배출권 일일 동향 ${D}`, note: day ? `${STAGE[day.stage]} 브리프 기준 · 가격은 선택일 이전 가장 최근 거래일 값` : "이 날짜 브리프 없음 · 가격은 선택일 이전 가장 최근 거래일 값",
