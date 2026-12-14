@@ -162,7 +162,7 @@
   #sheetData details { margin-top:8px; }
   #sheetData summary { cursor:pointer; color:var(--brand); font-size:13px; font-weight:600; }
   #sheetData footer { display:flex; justify-content:space-between; gap:4px 24px; flex-wrap:wrap; color:var(--mute); font-size:12.5px; padding:4px 0 24px; }
-  @media (max-width:1180px) { #sheetData .ctrl { padding:7px 0; } #sheetData .ctrl .shell { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } #sheetData .ctrl .shell > * { flex:none; white-space:nowrap; } #sheetData #xls { position:sticky; right:0; margin-left:auto; box-shadow:-8px 0 0 var(--card), 24px 0 0 var(--card); } }
+  @media (max-width:700px) { #sheetData .ctrl { padding:7px 0; } #sheetData .ctrl .shell { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } #sheetData .ctrl .shell > * { flex:none; white-space:nowrap; } #sheetData #xls { position:sticky; right:0; margin-left:auto; box-shadow:-8px 0 0 var(--card), 24px 0 0 var(--card); } }
   @media (max-width:560px) { #sheetData section { padding:14px 14px; } #sheetData .seg button { padding:0 9px; } #sheetData .cr input { font-size:16px; } }
 
   /* ---------- sheet 2: 탄소시장 분석 ---------- */
@@ -913,7 +913,7 @@ $("xls").onclick = async (ev) => {
 window.startAnalysis = () => {
   "use strict";
   const F = JSON.parse(document.getElementById("feed").textContent);
-  const BUILT = "2026-12-14 14:31";
+  const BUILT = "2026-12-14 14:32";
   const $ = (id) => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
   const root = document.documentElement;
