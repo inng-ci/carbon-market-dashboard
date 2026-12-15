@@ -563,7 +563,7 @@ window.igXlsx = (() => {
       const mk = s.sym ? (s.sym === "none" ? `<c:marker><c:symbol val="none"/></c:marker>` : `<c:marker><c:symbol val="${s.sym}"/><c:size val="${s.size || 8}"/><c:spPr>${solid(s.face || s.c)}<a:ln w="9525">${solid(s.edge || "FFFFFF")}</a:ln></c:spPr></c:marker>`)
         : s.mark ? `<c:marker><c:symbol val="diamond"/><c:size val="8"/><c:spPr>${solid(s.c)}<a:ln w="9525">${solid("FFFFFF")}</a:ln></c:spPr></c:marker>`
         : !s.ref && (few <= (s.plain ? 1 : 45)) ? `<c:marker><c:symbol val="circle"/><c:size val="${few === 1 ? 7 : 5}"/><c:spPr>${solid(s.c)}<a:ln w="6350">${solid("FFFFFF")}</a:ln></c:spPr></c:marker>` : `<c:marker><c:symbol val="none"/></c:marker>`;
-      const labels = s.mark ? (s.texts ? s.texts.map((t, k) => t ? lbl(k, t, s.pos || "b", 0, s.pos && s.c) : "").join("") : "") : s.quiet ? "" : lbl(last[i], "", "r", shift[i]);
+      const labels = s.mark ? (s.texts ? s.texts.map((t, k) => t ? lbl(k, t, s.pos || (s.up && s.up[k] ? "t" : "b"), 0, s.pos && s.c) : "").join("") : "") : s.quiet ? "" : lbl(last[i], "", "r", shift[i]);
       // no line into the first value of a new contract month; a drop line marks the chosen day
       const cut = (s.breaks || []).map((k) => `<c:dPt><c:idx val="${k}"/>${mk}<c:bubble3D val="0"/><c:spPr><a:ln w="22225"><a:noFill/></a:ln></c:spPr></c:dPt>`).join("");
       const lit = (v) => `<c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="${n}"/><c:pt idx="${last[i]}"><c:v>${v}</c:v></c:pt></c:numLit>`;
@@ -1026,7 +1026,7 @@ const priceSheets = () => {
   const inside = (d) => d >= from && d <= E;   // win() also covers the open start of 전체
   const inMonth = (d) => d.slice(0, 7) >= from.slice(0, 7) && d.slice(0, 7) <= E.slice(0, 7);
   const r2 = (v) => v == null || !isFinite(v) ? null : +v.toFixed(2), pct = (v) => v == null || !isFinite(v) ? null : +v.toFixed(6);
-  const wide = window.igXlsx.units, width = (h, min) => Math.max(min, Math.ceil(Math.max(...h.split("\n").map(wide)) + 3));
+  const wide = window.igXlsx.units, width = (h, min) => Math.max(min, Math.ceil(Math.max(...h.split("\n").map((x) => wide(x) + (x.match(/[A-Z]/g) || []).length * 0.4)) + 4.5));   // bold capitals are wider; a "-" lets Excel break the line early
   const colOf = (h, kind, min = 11) => [h, width(h, min), kind];
   const kau = D.kau.filter((r) => inside(r.d));
   // other price series: {n name, u unit, k number kind, f D daily / M month average / E event, pts [[date, value]]}
@@ -1048,7 +1048,7 @@ const priceSheets = () => {
   const dates = [...new Set([...kd.keys(), ...ser.flatMap((s) => s.pts.map((p) => p[0]))])].sort();
   const K = [["KAU 종목", "c", (r) => r.c, 10], ["KAU 종가\n(원/t)", "i", (r) => r.close], ["KAU 등락률\n(KRX 게시)", "p", (r) => r.chg == null ? null : pct(r.chg / 100)], ["KAU 고가\n(원/t)", "i", (r) => r.high], ["KAU 저가\n(원/t)", "i", (r) => r.low],
     ["KAU 가중평균가\n(원/t)", "i", (r) => r2(r.vwap)], ["KAU 거래량\n(t)", "i", (r) => r.vol], ["KAU 거래대금\n(원)", "i", (r) => r.val, 17]].filter((c) => kau.some((r) => c[2](r) != null));
-  const raw = { name: "원 데이터", title: "탄소시장 가격 원 데이터 (일자별)", headHt: 33,
+  const raw = { name: "원 데이터", title: "탄소시장 가격 원 데이터 (일자별)", headHt: 38,
     cols: [["날짜", 12, "d"], ...K.map((c) => colOf(c[0], c[1], c[3])), ...ser.map((s) => colOf(`${s.n}${tag(s)}\n(${s.u})`, s.k))],
     rows: dates.map((d) => { const r = kd.get(d); return [d, ...K.map((c) => r ? c[2](r) ?? null : null), ...ser.map((s) => s.at.get(d) ?? null)]; }) };
 
@@ -1073,8 +1073,8 @@ const priceSheets = () => {
     (o.refs || []).forEach((r, i) => { const n = of("dash")[i] || "기준값"; lines.push({ n, head: head(n, o.unit), c: hex("--ref"), dash: "dash", ref: true, dg, vals: dates.map(() => tidy(r.v)) }); });
     // auction marks: one diamond series; a second one only when two auctions fall in the same week or month
     const lanes = [];
-    (o.marks || []).forEach((k) => { const i = ix.get(k.d); let a = lanes.find((x) => x.vals[i] == null); if (!a) lanes.push(a = { vals: new Array(dates.length).fill(null), texts: new Array(dates.length).fill("") }); a.vals[i] = tidy(k.v); a.texts[i] = k.n || ""; });
-    lanes.forEach((a, i) => { const n = (of("dia")[0] || "표시") + (i ? ` (${i + 1})` : ""); lines.push({ n, head: head(n, o.unit), c: hex("--navy"), mark: true, dg, vals: a.vals, texts: o.marks.length <= 6 ? a.texts : null }); });
+    (o.marks || []).forEach((k) => { const i = ix.get(k.d); let a = lanes.find((x) => x.vals[i] == null); if (!a) lanes.push(a = { vals: new Array(dates.length).fill(null), texts: new Array(dates.length).fill("") }); a.vals[i] = tidy(k.v); a.texts[i] = k.n || ""; (a.up = a.up || [])[i] = lines.some((l) => !l.ref && l.vals[i] != null && l.vals[i] < k.v); });   // label on the side away from the price line
+    lanes.forEach((a, i) => { const n = (of("dia")[0] || "표시") + (i ? ` (${i + 1})` : ""); lines.push({ n, head: head(n, o.unit), c: hex("--navy"), mark: true, dg, vals: a.vals, up: a.up, texts: o.marks.length <= 6 ? a.texts : null }); });
     let bx = null, gb = null;
     const bunit = bars && ((/\(([^()]+(?:\([^()]*\))?)\)\s*$/.exec(bars.unit || "") || [])[1] || "");
     if (hasBars) {
@@ -1136,7 +1136,7 @@ $("xls").onclick = async (ev) => {
 window.startAnalysis = () => {
   "use strict";
   const F = JSON.parse(document.getElementById("feed").textContent);
-  const BUILT = "2026-12-15 14:02";
+  const BUILT = "2026-12-15 14:53";
   const $ = (id) => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
   const root = document.documentElement;
