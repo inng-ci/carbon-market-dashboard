@@ -140,6 +140,13 @@
   #sheetData .legend i.box { height:10px; width:10px; }
   #sheetData .legend i.dash { background:none !important; border-top:2px dashed var(--ref); height:0; }
   #sheetData .legend i.dia { width:9px; height:9px; transform:rotate(45deg); }
+  #sheetData .evn { display:inline-block; min-width:17px; height:17px; line-height:17px; margin-right:5px; border-radius:9px; text-align:center; font-size:11px; font-weight:700; background:var(--ink2); color:var(--card); }
+  #sheetData .evn.dot { min-width:8px; width:8px; height:8px; }
+  #sheetData .evs .evn { margin:0; }
+  #sheetData .evs td.ev { font-size:13px; color:var(--ink); min-width:230px; }
+  #sheetData .evs td.l:last-child { min-width:150px; }
+  #sheetData .tip .evt { display:block; white-space:normal; max-width:250px; margin-top:3px; }
+  #sheetData .tip .evn { background:var(--night-ink); color:var(--night); }
   #sheetData svg.c { width:100%; display:block; }
   #sheetData svg .ax { font-size:11px; fill:var(--mute); }
   #sheetData svg .lab { font-size:11px; font-weight:700; fill:var(--ink); }
@@ -1018,7 +1025,51 @@ render();
 /*/H:js*/
 // keep what each graph was drawn with, so the workbook can draw the same graphs
 const drawChart = chart;
-chart = (host, o) => { host.__spec = o; drawChart(host, o); };
+chart = (host, o) => { host.__spec = o; if (host.id === "kau-chart") kauEvents(host, o); else drawChart(host, o); };
+// Major events behind the KAU price (the checked list of sheet 2): numbered on the price line, listed under the graph.
+const DRV = JSON.parse($("feed").textContent).drivers || {};
+function kauEvents(host, o) {
+  const pts = o.lines[0].pts, at = (d) => pts.findIndex((p) => p[0] >= d);   // the day, week or month of the line that holds the event
+  const ev = (DRV.events || []).filter((e) => cwin(e.date) && at(e.date) >= 0).map((e, i) => ({ ...e, n: i + 1, i: at(e.date) }));
+  const mk = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
+  const inTip = (d) => ev.filter((e) => pts[e.i][0] === d).map((e) => { const x = mk("span", "evt"); x.append(mk("b", "evn", e.n), e.title); return x.outerHTML; }).join("");
+  drawChart(host, ev.length ? { ...o, tip: (d) => o.tip(d) + inTip(d) } : o);
+  const svg = host.querySelector("svg"), card = host.closest(".card");
+  if (!svg || !ev.length) return;
+  const num = (n, a) => +n.getAttribute(a), poly = svg.querySelector("polyline"), one = svg.querySelector("circle");
+  const xy = poly ? poly.getAttribute("points").split(" ").map((p) => p.split(",").map(Number)) : [[num(one, "cx"), num(one, "cy")]];
+  const add = (g, tag, a, text) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in a) n.setAttribute(k, a[k]); if (text != null) n.textContent = text; g.append(n); };
+  const x0 = xy[0][0], x1 = xy[xy.length - 1][0], dense = (x1 - x0) / ev.length < 26 && ev.length > 6;   // too many for numbers (phone, whole history): dots only
+  const taken = [...svg.querySelectorAll('text.ax[text-anchor="middle"]')].map((t) => [num(t, "x"), num(t, "y") - 4]);
+  const hits = (x, y) => taken.some((q) => Math.abs(q[0] - x) < 19 && Math.abs(q[1] - y) < 19);
+  ev.forEach((e) => {
+    const [x, py] = xy[e.i], g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    add(g, "title", {}, (e.when || e.date) + " " + e.title);
+    if (dense) add(g, "circle", { cx: x, cy: py, r: 4, fill: "var(--ink2)", stroke: "var(--card)", "stroke-width": 1.5 });
+    else {
+      let y = Math.max(10, Math.min(...xy.filter((p) => Math.abs(p[0] - x) <= 11).map((p) => p[1])) - 18);
+      while (y > 10 && hits(x, y)) y = Math.max(10, y - 5);
+      while (hits(x, y)) y += 5;
+      taken.push([x, y]);
+      add(g, "line", { x1: x, x2: x, y1: Math.min(y, py), y2: Math.max(y, py), stroke: "var(--ink2)", "stroke-dasharray": "2 2" });
+      add(g, "circle", { cx: x, cy: y, r: 8.5, fill: "var(--ink2)", stroke: "var(--card)", "stroke-width": 1.5 });
+      add(g, "text", { x, y: y + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "var(--card)" }, e.n);
+    }
+    svg.append(g);
+  });
+  const key = mk("span"); key.append(mk("b", "evn" + (dense ? " dot" : ""), dense ? "" : "1"), "주요 사건"); card.querySelector(".legend").append(key);
+  const table = mk("table", "mini evs"), head = table.createTHead().insertRow(), body = table.createTBody();
+  ["번호", "시기", "구분", "사건", "출처"].forEach((t) => head.append(mk("th", "", t)));
+  ev.forEach((e) => {
+    const r = body.insertRow(), no = mk("th"); no.append(mk("b", "evn", e.n)); r.append(no, mk("td", "n", e.when || e.date), mk("td", "n", e.tag), mk("td", "l ev", e.title));
+    const src = mk("td", "l");
+    e.src.forEach((k, i) => { const v = DRV.sources[k] || {}, a = mk(v.url ? "a" : "span", "", v.name || ""); if (v.url) { a.href = v.url; a.target = "_blank"; a.rel = "noopener"; } src.append(i ? " · " : "", a); });
+    r.append(src);
+  });
+  const box = mk("div", "card tw"), note = mk("p", "note", "공개 자료로 확인한 사건을 시점 순으로 정리함. 사건별 영향 크기는 알 수 없음. 시기를 달이나 반기로 적은 사건은 그래프 위치가 대략적임. "), go = mk("a", "", "연도별 동인 보기");
+  go.href = "#g=year"; note.append(go); box.append(table);
+  card.after(mk("h3", "", "가격 형성에 영향을 준 주요 사건" + (DRV.preview ? " (검토용 초안)" : "")), box, note);
+}
 render();
 // ---------- price workbook: the chosen period and unit, two sheets (원 데이터 · 그래프) ----------
 const priceSheets = () => {
@@ -1136,7 +1187,7 @@ $("xls").onclick = async (ev) => {
 window.startAnalysis = () => {
   "use strict";
   const F = JSON.parse(document.getElementById("feed").textContent);
-  const BUILT = "2026-12-15 14:53";
+  const BUILT = "2026-12-15 15:20";
   const $ = (id) => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
   const root = document.documentElement;
