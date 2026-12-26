@@ -231,6 +231,13 @@
   #sheetAnalysis .analysis .flow { background:var(--tint); border-left:3px solid var(--accent); padding:7px 11px; }
   #sheetAnalysis .analysis h3:not(:first-child) { margin-top:14px; }
   #sheetAnalysis .analysis .flow { line-height:1.65; }
+  #sheetAnalysis .newsp { padding:14px 16px; }
+  #sheetAnalysis .newsgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px 22px; }
+  #sheetAnalysis .newssec h3 { margin:8px 0 4px; font-size:14px; }
+  #sheetAnalysis .newssec ul { margin:0; padding-left:18px; line-height:1.6; font-size:13.5px; }
+  #sheetAnalysis .newssec a { color:var(--ink); text-decoration:none; }
+  #sheetAnalysis .newssec a:hover { text-decoration:underline; }
+  #sheetAnalysis .newssec .src { opacity:.7; font-size:12.5px; }
   #sheetAnalysis .oa { grid-column:1 / -1; min-width:0; border-top:1px solid var(--rule); padding:8px 0 2px; }
   #sheetAnalysis .oa summary { cursor:pointer; font-weight:700; color:var(--brand); font-size:14px; }
   #sheetAnalysis .oa dl { margin:8px 0 4px; display:grid; grid-template-columns:104px minmax(0,1fr); font-size:13.5px; line-height:1.6; }
@@ -1435,7 +1442,7 @@ $("xls").onclick = async (ev) => {
 window.startAnalysis = () => {
   "use strict";
   const F = JSON.parse(document.getElementById("feed").textContent);
-  const BUILT = "2026-12-26 14:32";
+  const BUILT = "2026-12-26 15:02";
   const $ = (id) => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
   const root = document.documentElement;
@@ -1611,7 +1618,29 @@ window.startAnalysis = () => {
     $("cards").replaceChildren(...MK.map((m) => say(dayCard(m, D), m, !day ? [] : m.code === "KAU" ? day.kau : [(day.ovs[m.code] || {}).text || ""])));
     notes("이 날짜 브리프 주석", day ? day.notes : []);
     $("notesGap").textContent = day ? dayGaps(D, day) : "";
-    $("sections").replaceChildren(...MK.map((m) => section(m, { D, day })));
+    $("sections").replaceChildren(...MK.map((m) => section(m, { D, day })), ...newsPanel(day && day.news, md(D) + " 브리프 기사"));
+  }
+
+  // Brief articles (headline · outlet · link only; summaries stay internal). F.days[d].news rows: [section, headline, outlet, date, url, kind].
+  function newsPanel(rows, title) {
+    if (!rows || !rows.length) return [];
+    const wrap = el("section", { class: "panel newsp", id: "brief-news" }, el("h2", { text: title }));
+    const grid = el("div", { class: "newsgrid" });
+    for (const s of [...new Set(rows.map((r) => r[0]))]) {
+      const ul = el("ul", {});
+      for (const r of rows.filter((x) => x[0] === s))
+        ul.append(el("li", {}, el("a", { href: r[4], target: "_blank", rel: "noopener noreferrer", text: r[1] }),
+          el("span", { class: "src", text: " · " + r[2] + (r[3] ? " · " + md(r[3]) : "") })));
+      grid.append(el("div", { class: "newssec" }, el("h3", { text: s }), ul));
+    }
+    wrap.append(grid, el("div", { class: "meta", text: "출처: 이너젠 탄소·에너지 일간 브리프 게재 기사(원문 링크)" }));
+    return [wrap];
+  }
+  function periodNews(P) {
+    const seen = new Set(), out = [];
+    for (const d of DAY_KEYS.filter((x) => x >= P.s && x <= P.e).reverse())
+      for (const r of DAYS[d].news || []) if (!seen.has(r[4])) { seen.add(r[4]); out.push(r); }
+    return out.slice(0, 80);
   }
 
   function renderPeriod() {
@@ -1623,7 +1652,7 @@ window.startAnalysis = () => {
     if (st.g === "biweek" && T) notes("2주 Letter 요점 · " + T.src, T.head || []);
     else if (st.g === "week" && T) notes("주간 브리프 주석 · " + T.src, T.notes || []);
     else notes("", []);
-    $("sections").replaceChildren(...MK.map((m) => section(m, { P })));
+    $("sections").replaceChildren(...MK.map((m) => section(m, { P })), ...newsPanel(periodNews(P), plabel(st.g, P) + " 브리프 기사"));
   }
   function periodNav(L) {
     const P = curP(); st.p[st.g] = P.p;
